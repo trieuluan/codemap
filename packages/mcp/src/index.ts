@@ -7,7 +7,7 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { buildServerInstructions } from "@codemap-ai/core/lib/server-instructions.js";
 import { autoInjectRules } from "@codemap-ai/core/lib/auto-inject.js";
 import { ensureLocalIndex } from "@codemap-ai/core/lib/local-index.js";
-import { enableAutoIndexing } from "@codemap-ai/core/lib/auto-indexing.js";
+import { disableAutoIndexing, enableAutoIndexing } from "@codemap-ai/core/lib/auto-indexing.js";
 import { warmLocalVectorIndex } from "@codemap-ai/core/lib/local-vector-index.js";
 
 import { registerGetProjectTool } from "./tools/get-project.js";
@@ -46,17 +46,52 @@ async function runMcpServer() {
   registerAgentRuleResources(server);
 
   const transport = new StdioServerTransport();
-  await server.connect(transport);
+  let closing = false;
+  let bgTimer: NodeJS.Timeout | undefined;
+  let watcherStart: Promise<void> | undefined;
+  let index: Awaited<ReturnType<typeof ensureLocalIndex>> | undefined;
 
-  // Defer background indexing and rule injection briefly so initialize + tools/list
-  // are answered immediately without event-loop contention (e.g. 12s client timeouts).
-  const bgTimer = setTimeout(() => {
+  async function shutdown() {
+    if (closing) return;
+    closing = true;
+    clearTimeout(bgTimer);
+    // Native subscriptions or pending tool work must not outlive a lost client.
+    setTimeout(() => process.exit(0), 1500).unref();
+    await server.close().catch(() => {});
+    await watcherStart;
+    await disableAutoIndexing().catch(() => {});
+    try {
+      index?.close();
+    } catch (error) {
+      console.error("[CodeMap] Failed to close index:", error);
+      process.exit(1);
+    }
+    process.exit(0);
+  }
+
+  // The SDK reads stdin but does not close its transport on EOF.
+  process.stdin.once("end", shutdown);
+  process.stdin.once("close", shutdown);
+  process.stdin.on("error", shutdown);
+  process.stdout.on("error", shutdown);
+  process.stdout.once("close", shutdown);
+  process.on("SIGTERM", shutdown);
+  process.on("SIGINT", shutdown);
+  process.on("SIGHUP", shutdown);
+  server.server.onclose = shutdown;
+  await server.connect(transport);
+  if (closing) return;
+
+  // Keep initialization and tools/list responsive while the client starts.
+  bgTimer = setTimeout(() => {
     autoInjectRules(server, process.cwd()).catch(() => {});
     ensureLocalIndex({ force: false })
       .then((store) => {
+        if (closing) return;
+        index = store;
         const workspaceRootPath = store.getMeta()?.workspaceRootPath;
         if (workspaceRootPath) {
-          enableAutoIndexing(store, workspaceRootPath).catch(() => {});
+          watcherStart = enableAutoIndexing(store, workspaceRootPath).catch(() => {});
         }
         return warmLocalVectorIndex(store);
       })
@@ -65,13 +100,6 @@ async function runMcpServer() {
       });
   }, 1500);
   bgTimer.unref();
-
-  const shutdown = () => {
-    process.exit(0);
-  };
-  process.on("SIGTERM", shutdown);
-  process.on("SIGINT", shutdown);
-  process.on("SIGHUP", shutdown);
 }
 
 runMcpServer().catch((error: unknown) => {

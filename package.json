@@ -19,7 +19,7 @@
     "build:mcp": "pnpm run build:core && pnpm --filter @codemap-ai/mcp run build",
     "dev:mcp": "pnpm --filter @codemap-ai/mcp run dev",
     "start:mcp": "pnpm --filter @codemap-ai/mcp run start",
-    "test": "pnpm --filter @codemap-ai/core run test && pnpm --filter @codemap-ai/code-index run test",
+    "test": "pnpm --filter @codemap-ai/core run test && pnpm --filter @codemap-ai/code-index run test && pnpm --filter @codemap-ai/mcp run test",
     "version:patch": "npm version patch --no-git-tag-version && pnpm --filter @codemap-ai/shared --filter @codemap-ai/code-index --filter @codemap-ai/core --filter @codemap-ai/mcp version patch --no-git-tag-version --no-git-checks",
     "release:patch": "pnpm run version:patch && git add package.json packages/*/package.json pnpm-lock.yaml && node scripts/release.mjs",
     "version:minor": "npm version minor --no-git-tag-version && pnpm --filter @codemap-ai/shared --filter @codemap-ai/code-index --filter @codemap-ai/core --filter @codemap-ai/mcp version minor --no-git-tag-version --no-git-checks",
