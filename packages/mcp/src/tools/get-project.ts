@@ -7,6 +7,9 @@ export function registerGetProjectTool(server: McpServer) {
   server.registerTool(
     "get_project",
     {
+      annotations: process.env.CODEMAP_PLAN_MODE === "1"
+        ? { readOnlyHint: true, destructiveHint: false, openWorldHint: false, idempotentHint: true }
+        : undefined,
       title: "Get Project Overview",
       description:
         "Returns local workspace overview, index status, language breakdown, and file/symbol/import counts.",

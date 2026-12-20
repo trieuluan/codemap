@@ -486,6 +486,9 @@ export function registerExploreTaskTool(server: McpServer) {
   server.registerTool(
     "explore_task",
     {
+      annotations: process.env.CODEMAP_PLAN_MODE === "1"
+        ? { readOnlyHint: true, destructiveHint: false, openWorldHint: false, idempotentHint: true }
+        : undefined,
       title: "Explore Task",
       description:
         "FIRST STEP for any broad coding task — fixing bugs, implementing features, investigating issues, debugging, refactoring. " +

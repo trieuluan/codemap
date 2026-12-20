@@ -312,6 +312,9 @@ export function registerGetFileTool(server: McpServer) {
   server.registerTool(
     "get_file",
     {
+      annotations: process.env.CODEMAP_PLAN_MODE === "1"
+        ? { readOnlyHint: true, destructiveHint: false, openWorldHint: false, idempotentHint: true }
+        : undefined,
       title: "Get File",
       description:
         "Read one file, or pass up to 7 paths to batch-read outlines after explore_task, find_related_files, or search_codebase has identified candidates. " +

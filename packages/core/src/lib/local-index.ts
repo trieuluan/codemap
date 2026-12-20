@@ -315,7 +315,7 @@ export async function shouldUseLocalIndexBeforeRemote(
 }
 
 export function localIndexCachePath(workspaceRootPath: string) {
-  return path.join(workspaceRootPath, ".codemap", "local-index.db");
+  return sqliteIndexDbPath(workspaceRootPath);
 }
 
 /**

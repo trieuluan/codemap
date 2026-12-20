@@ -26,24 +26,40 @@ const require = createRequire(import.meta.url);
 const { version: SERVER_VERSION } = require("../package.json") as { version: string };
 
 async function runMcpServer() {
+  const plan = process.argv.includes("--plan") || process.env.CODEMAP_PLAN_MODE === "1";
+  if (plan) {
+    const root = process.argv.find(arg => arg.startsWith("--plan-root="));
+    if (root) process.chdir(root.slice("--plan-root=".length));
+    process.env.CODEMAP_PLAN_MODE = "1";
+    process.env.CODEMAP_DISABLE_VECTOR = "1";
+    process.env.WORKSPACE_ROOT = process.cwd();
+  }
   const server = new McpServer(
     { name: "codemap-mcp-server", version: SERVER_VERSION },
-    { instructions: buildServerInstructions() },
+    { instructions: plan ? "Read-only workspace analysis. In-memory index. No shell, writes, remote or refresh tools." : buildServerInstructions() },
   );
 
-  // ── 9 focused, local-first codebase analysis tools ────────────────────────
-  registerGetProjectTool(server);
-  registerGetProjectMapTool(server);
-  registerExploreTaskTool(server);
-  registerSearchCodebaseTool(server);
-  registerFindRelatedFilesTool(server);
-  registerGetFileTool(server);
-  registerSymbolTool(server);
-  registerDiffTool(server);
-  registerRefreshLocalIndexTool(server);
-
-  registerProjectContextResource(server);
-  registerAgentRuleResources(server);
+  const reads = {
+    get_project: registerGetProjectTool,
+    get_project_map: registerGetProjectMapTool,
+    explore_task: registerExploreTaskTool,
+    search_codebase: registerSearchCodebaseTool,
+    find_related_files: registerFindRelatedFilesTool,
+    get_file: registerGetFileTool,
+    symbol: registerSymbolTool,
+  };
+  const selection = process.argv.find(arg => arg.startsWith("--plan-tools="));
+  const allowed = plan && selection ? new Set(selection.slice("--plan-tools=".length).split(",")) : null;
+  for (const [name, register] of Object.entries(reads)) {
+    if (!allowed || allowed.has(name)) register(server);
+  }
+  // Git can invoke external diff drivers. Keep it out of the no-child-process mode.
+  if (!plan) {
+    registerDiffTool(server);
+    registerRefreshLocalIndexTool(server);
+    registerProjectContextResource(server);
+    registerAgentRuleResources(server);
+  }
 
   const transport = new StdioServerTransport();
   let closing = false;
@@ -80,7 +96,7 @@ async function runMcpServer() {
   process.on("SIGHUP", shutdown);
   server.server.onclose = shutdown;
   await server.connect(transport);
-  if (closing) return;
+  if (closing || plan) return;
 
   // Keep initialization and tools/list responsive while the client starts.
   bgTimer = setTimeout(() => {

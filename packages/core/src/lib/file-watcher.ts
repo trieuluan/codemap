@@ -1,5 +1,5 @@
 import { debugLog } from "./debug-log.js";
-import * as parcelWatcher from "@parcel/watcher";
+import type * as parcelWatcher from "@parcel/watcher";
 import { IGNORED_NAMES } from "@codemap-ai/code-index";
 
 export interface FileWatcherConfig {
@@ -44,7 +44,8 @@ export class IndexWatcher {
     }
 
     try {
-      this.subscription = await parcelWatcher.subscribe(
+      const { subscribe } = await import("@parcel/watcher");
+      this.subscription = await subscribe(
         this.config.workspaceRootPath,
         (err, events) => {
           if (err) {

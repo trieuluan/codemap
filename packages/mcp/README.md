@@ -37,3 +37,18 @@ If you want the full interactive terminal agent plus editor integration helpers,
 
 - [codemap.codes](https://codemap.codes)
 - [Documentation](https://codemap.codes/docs)
+
+## Read-only planning
+
+Launch the built server with `--plan`. It indexes the current directory in memory, skips rule injection and watchers, and exposes only local inspection tools. Use `--plan-root=/absolute/worktree` to choose the root from a separate launch directory. Use `--plan-tools=get_project,get_file` to narrow the tool list. The server omits Git diff, refresh, and resources in this mode.
+
+Hosts should also enforce filesystem permissions. For example, on Node 24 with an isolated install and a trusted runtime directory, run
+
+```sh
+env -i "$(command -v node)" --permission \
+  "--allow-fs-read=$RUNTIME" "--allow-fs-read=$WORKTREE" \
+  "$RUNTIME/node_modules/@codemap-ai/mcp/dist/index.js" \
+  --plan "--plan-root=$WORKTREE"
+```
+
+Use absolute, canonical paths. Tool annotations describe the contract. They do not authenticate an MCP server.

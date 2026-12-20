@@ -50,6 +50,9 @@ export function registerGetProjectMapTool(server: McpServer) {
   server.registerTool(
     "get_project_map",
     {
+      annotations: process.env.CODEMAP_PLAN_MODE === "1"
+        ? { readOnlyHint: true, destructiveHint: false, openWorldHint: false, idempotentHint: true }
+        : undefined,
       title: "Get Project Map",
       description:
         "Returns the file tree of the local workspace from the SQLite index. Use folder and max_depth to keep output compact.",

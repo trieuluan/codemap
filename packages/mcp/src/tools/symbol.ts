@@ -308,6 +308,9 @@ export function registerSymbolTool(server: McpServer) {
   server.registerTool(
     "symbol",
     {
+      annotations: process.env.CODEMAP_PLAN_MODE === "1"
+        ? { readOnlyHint: true, destructiveHint: false, openWorldHint: false, idempotentHint: true }
+        : undefined,
       title: "Symbol",
       description:
         "Inspect a symbol from the local SQLite index. Default action=context reads one symbol body plus surrounding outline. " +

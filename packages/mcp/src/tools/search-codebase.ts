@@ -349,6 +349,9 @@ export function registerSearchCodebaseTool(server: McpServer) {
   server.registerTool(
     "search_codebase",
     {
+      annotations: process.env.CODEMAP_PLAN_MODE === "1"
+        ? { readOnlyHint: true, destructiveHint: false, openWorldHint: false, idempotentHint: true }
+        : undefined,
       title: "Search Codebase",
       description:
         "Search for symbols, functions, classes, exports, or file paths in the local SQLite index. " +

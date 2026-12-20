@@ -22,6 +22,10 @@ export async function resolveWorkspace(input?: {
   project?: ProjectLike | null;
 }): Promise<ResolvedWorkspace> {
   const cwd = input?.cwd ?? process.cwd();
+  // Plan uses the host-selected root, never a linked project or parent checkout.
+  if (process.env.CODEMAP_PLAN_MODE === "1") {
+    return { cwd, workspace: null, workspaceRootPath: process.cwd(), resolution: "cwd_fallback" };
+  }
   const envWorkspaceRoot = process.env.WORKSPACE_ROOT?.trim() || null;
   const candidates: Array<{
     path: string;

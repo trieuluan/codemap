@@ -14,6 +14,9 @@ export function registerFindRelatedFilesTool(server: McpServer) {
   server.registerTool(
     "find_related_files",
     {
+      annotations: process.env.CODEMAP_PLAN_MODE === "1"
+        ? { readOnlyHint: true, destructiveHint: false, openWorldHint: false, idempotentHint: true }
+        : undefined,
       title: "Find Related Files",
       description:
         "Find files related to a target file, symbol, or query using local import/importer graph and path proximity.",

@@ -181,6 +181,7 @@ function resolveContentStatus(
 }
 
 export function sqliteIndexDbPath(workspaceRootPath: string) {
+  if (process.env.CODEMAP_PLAN_MODE === "1") return ":memory:";
   return path.join(workspaceRootPath, ".codemap", "local-index.db");
 }
 
@@ -389,12 +390,12 @@ export class SQLiteIndexStore {
   }
 
   static open(dbPath: string): SQLiteIndexStore {
-    mkdirSync(path.dirname(dbPath), { recursive: true });
+    if (dbPath !== ":memory:") mkdirSync(path.dirname(dbPath), { recursive: true });
     return new SQLiteIndexStore(dbPath);
   }
 
   static exists(dbPath: string): boolean {
-    return existsSync(dbPath);
+    return dbPath !== ":memory:" && existsSync(dbPath);
   }
 
   getMeta(): { indexedAt: string; commitSha: string | null; workspaceRootPath: string; cachePath: string } | null {
